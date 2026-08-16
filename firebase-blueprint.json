@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Core user profile data for all users",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "business", "creator"] },
+        "status": { "type": "string", "enum": ["active", "inactive", "suspended", "pending_verification"] },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" },
+        "lastLoginAt": { "type": "number" },
+        "onboardingStatus": { "type": "string", "enum": ["complete", "incomplete"] }
+      },
+      "required": ["uid", "role", "status", "createdAt", "updatedAt", "onboardingStatus"]
+    },
+    "BusinessProfile": {
+      "title": "BusinessProfile",
+      "description": "Profile data specific to business users",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "businessType": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "website": { "type": "string" },
+        "instagram": { "type": "string" },
+        "facebook": { "type": "string" },
+        "linkedin": { "type": "string" },
+        "googleBusinessProfile": { "type": "string" },
+        "location": { "type": "string" },
+        "targetAudience": { "type": "string" },
+        "marketingObjective": { "type": "string" },
+        "monthlyBudget": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["userId", "businessName", "createdAt", "updatedAt"]
+    },
+    "CreatorProfile": {
+      "title": "CreatorProfile",
+      "description": "Profile data specific to creators",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "location": { "type": "string" },
+        "primaryPlatform": { "type": "string" },
+        "instagramUsername": { "type": "string" },
+        "youtubeChannel": { "type": "string" },
+        "niche": { "type": "string" },
+        "followers": { "type": "string" },
+        "languages": { "type": "string" },
+        "portfolioUrl": { "type": "string" },
+        "bio": { "type": "string" },
+        "profileImage": { "type": "string" },
+        "engagementRate": { "type": "string" },
+        "creatorScore": { "type": "number" },
+        "verificationStatus": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "availability": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["userId", "name", "verificationStatus", "createdAt", "updatedAt"]
+    },
+    "AdminProfile": {
+      "title": "AdminProfile",
+      "description": "Profile data specific to admin users",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["super_admin", "admin"] },
+        "department": { "type": "string" },
+        "permissions": { "type": "array" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["userId", "name", "email", "role", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Base user collection"
+    },
+    "/businessProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/BusinessProfile" },
+      "description": "Profiles for business users"
+    },
+    "/creatorProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/CreatorProfile" },
+      "description": "Profiles for creator users"
+    },
+    "/adminProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/AdminProfile" },
+      "description": "Profiles for admin users"
+    }
+  }
+}

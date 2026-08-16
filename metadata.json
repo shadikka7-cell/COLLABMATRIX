@@ -1,0 +1,8 @@
+{
+  "name": "COLLABMATRIX",
+  "description": "Business Growth Solutions for SMEs, Restaurants, Cooperatives & Emerging Brands",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

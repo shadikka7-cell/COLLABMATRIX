@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isActive() {
+      return getUserData().status != 'suspended';
+    }
+    function isAdmin() {
+      return isSignedIn() && getUserData().role in ['admin', 'super_admin'];
+    }
+    function isSuperAdmin() {
+      return isSignedIn() && getUserData().role == 'super_admin';
+    }
+
+    // Match users
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+                    && incoming().keys().hasAll(['uid', 'role', 'status', 'createdAt', 'updatedAt', 'onboardingStatus'])
+                    && incoming().uid == userId
+                    && (incoming().role in ['business', 'creator', 'unassigned'] || isSuperAdmin());
+      allow update: if (isOwner(userId) || isAdmin())
+                    && (
+                      isAdmin() ||
+                      (
+                        (!('role' in incoming().diff(existing()).affectedKeys()) &&
+                         !('status' in incoming().diff(existing()).affectedKeys()) &&
+                         existing().status != 'suspended')
+                        ||
+                        (
+                          existing().role == 'unassigned' &&
+                          existing().status != 'suspended' &&
+                          incoming().role in ['business', 'creator'] &&
+                          (
+                            (incoming().role == 'business' && incoming().status == 'active') ||
+                            (incoming().role == 'creator' && incoming().status == 'pending_verification')
+                          )
+                        )
+                      )
+                    );
+    }
+
+    // Match business profiles
+    match /businessProfiles/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isActive() && incoming().userId == userId;
+      allow update: if (isOwner(userId) && isActive()) || isAdmin();
+    }
+
+    // Match creator profiles
+    match /creatorProfiles/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) 
+                    && isActive()
+                    && incoming().userId == userId
+                    && incoming().verificationStatus == 'pending'
+                    && (!('creatorScore' in incoming()) || incoming().creatorScore == null);
+      
+      allow update: if ((isOwner(userId) && isActive()) || isAdmin()) 
+                    && (
+                      isAdmin() || (
+                        (!('verificationStatus' in incoming().diff(existing()).affectedKeys())) &&
+                        (!('creatorScore' in incoming().diff(existing()).affectedKeys()))
+                      )
+                    );
+    }
+
+    // Match admin profiles
+    match /adminProfiles/{userId} {
+      allow read: if isOwner(userId) || isSuperAdmin();
+      allow create, update: if isSuperAdmin();
+    }
+  }
+}

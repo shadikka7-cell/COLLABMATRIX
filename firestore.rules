@@ -10,26 +10,36 @@ service cloud.firestore {
     function isSignedIn() {
       return request.auth != null;
     }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
+
     function existing() {
       return resource.data;
     }
+
     function incoming() {
       return request.resource.data;
     }
+
     function getUserData() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
+
     function isActive() {
-      return getUserData().status != 'suspended';
+      let data = getUserData();
+      return data != null && data.status != 'suspended';
     }
+
     function isAdmin() {
-      return isSignedIn() && getUserData().role in ['admin', 'super_admin'];
+      let data = getUserData();
+      return isSignedIn() && data != null && data.role in ['admin', 'super_admin'];
     }
+
     function isSuperAdmin() {
-      return isSignedIn() && getUserData().role == 'super_admin';
+      let data = getUserData();
+      return isSignedIn() && data != null && data.role == 'super_admin';
     }
 
     // Match users
@@ -41,10 +51,11 @@ service cloud.firestore {
                     && (incoming().role in ['business', 'creator', 'unassigned'] || isSuperAdmin());
       allow update: if (isOwner(userId) || isAdmin())
                     && (
-                      isAdmin() ||
+                      isAdmin() && (!('role' in existing()) || existing().role != 'super_admin' || isSuperAdmin())
+                      ||
                       (
-                        (!('role' in incoming().diff(existing()).affectedKeys()) &&
-                         !('status' in incoming().diff(existing()).affectedKeys()) &&
+                        (!('role' in incoming().diff(existing()).affectedKeys()) && 
+                         !('status' in incoming().diff(existing()).affectedKeys()) && 
                          existing().status != 'suspended')
                         ||
                         (
@@ -58,37 +69,98 @@ service cloud.firestore {
                         )
                       )
                     );
+      allow delete: if false;
     }
 
     // Match business profiles
     match /businessProfiles/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && isActive() && incoming().userId == userId;
+      allow create: if isOwner(userId) && isActive() && incoming().userId == userId || isAdmin();
       allow update: if (isOwner(userId) && isActive()) || isAdmin();
     }
 
     // Match creator profiles
     match /creatorProfiles/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) 
-                    && isActive()
-                    && incoming().userId == userId
-                    && incoming().verificationStatus == 'pending'
-                    && (!('creatorScore' in incoming()) || incoming().creatorScore == null);
-      
-      allow update: if ((isOwner(userId) && isActive()) || isAdmin()) 
-                    && (
+      allow read: if isOwner(userId) || isAdmin() || (existing() != null && existing().verificationStatus == 'verified' && existing().publicProfile == true);
+      allow create: if (isOwner(userId) && isActive() && incoming().userId == userId && incoming().verificationStatus == 'pending' && (!('creatorScore' in incoming()) || incoming().creatorScore == null)) || isAdmin();
+      allow update: if ((isOwner(userId) && isActive()) || isAdmin())
+                     && (
                       isAdmin() || (
                         (!('verificationStatus' in incoming().diff(existing()).affectedKeys())) &&
-                        (!('creatorScore' in incoming().diff(existing()).affectedKeys()))
+                        (!('creatorScore' in incoming().diff(existing()).affectedKeys())) &&
+                        (!('verifiedBy' in incoming().diff(existing()).affectedKeys())) &&
+                        (!('verifiedAt' in incoming().diff(existing()).affectedKeys())) &&
+                        (!('verificationNotes' in incoming().diff(existing()).affectedKeys()))
                       )
                     );
     }
 
     // Match admin profiles
     match /adminProfiles/{userId} {
-      allow read: if isOwner(userId) || isSuperAdmin();
-      allow create, update: if isSuperAdmin();
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isSuperAdmin();
+      allow update: if isSuperAdmin() || (isOwner(userId) && !('role' in incoming().diff(existing()).affectedKeys()));
+      allow delete: if false;
+    }
+    
+    // Match activityLogs
+    match /activityLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false; // Append-only
+    }
+    
+    // Match platformSettings
+    match /platformSettings/{docId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // Stage 4: CRM Collections
+    match /leads/{docId} {
+      allow read, write: if isAdmin();
+    }
+    match /crmActivities/{docId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && incoming().actorId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /crmTasks/{docId} {
+      allow read, write: if isAdmin();
+    }
+    match /growthAudits/{docId} {
+      allow read, write: if isAdmin();
+    }
+    match /proposals/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Stage 5: Creator Network Collections
+    match /creatorRates/{docId} {
+      allow read: if isAdmin() || isOwner(existing().creatorId);
+      allow create: if isAdmin() || isOwner(incoming().creatorId);
+      allow update: if isAdmin() || isOwner(existing().creatorId);
+      allow delete: if isAdmin() || isOwner(existing().creatorId);
+    }
+
+    match /creatorPortfolio/{docId} {
+      allow read: if true;
+      allow create: if isAdmin() || isOwner(incoming().creatorId);
+      allow update: if isAdmin() || isOwner(existing().creatorId);
+      allow delete: if isAdmin() || isOwner(existing().creatorId);
+    }
+
+    match /creatorPerformance/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /creatorShortlists/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /creatorNotes/{docId} {
+      allow read, write: if isAdmin();
     }
   }
 }

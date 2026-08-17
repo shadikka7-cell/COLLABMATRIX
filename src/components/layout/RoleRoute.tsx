@@ -22,7 +22,7 @@ export const RoleRoute: React.FC<RoleRouteProps> = ({ children, allowedRoles }) 
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (role && !allowedRoles.includes(role)) {
+  if (!role || !allowedRoles.includes(role)) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6 text-center">
         <ShieldAlert size={64} className="text-red-500 mb-6" />

@@ -37,25 +37,53 @@ export interface BusinessProfile {
   updatedAt: number;
 }
 
+export interface PlatformData {
+  name: string;
+  username: string;
+  url: string;
+  followers: number;
+  engagementRate?: number;
+  verified?: boolean;
+  public?: boolean;
+}
+
 export interface CreatorProfile {
   userId: string;
   name: string;
+  displayName?: string;
   email?: string;
   phone?: string;
   location?: string;
+  city?: string;
+  state?: string;
+  country?: string;
   primaryPlatform?: string;
-  instagramUsername?: string;
-  youtubeChannel?: string;
-  niche?: string;
-  followers?: string;
-  languages?: string;
+  platforms?: PlatformData[];
+  instagramUsername?: string; // Legacy
+  youtubeChannel?: string; // Legacy
+  niche?: string; // Legacy
+  niches?: string[];
+  followers?: string | number; // String legacy, number new
+  languages?: string | string[]; // String legacy, array new
   portfolioUrl?: string;
   bio?: string;
   profileImage?: string;
-  engagementRate?: string;
+  coverImage?: string;
+  engagementRate?: string | number; // String legacy, number new
   creatorScore?: number | null;
+  audienceAgeRange?: string[];
+  audienceGender?: string;
+  audienceLocations?: string[];
   verificationStatus: VerificationStatus;
-  availability?: string;
+  verifiedBy?: string;
+  verifiedAt?: number;
+  verificationNotes?: string;
+  availability?: 'Available' | 'Limited Availability' | 'Unavailable' | 'On Campaign' | 'Open for Opportunities' | string;
+  accountStatus?: 'active' | 'inactive' | 'suspended';
+  profileCompletion?: number;
+  publicProfile?: boolean;
+  collaborationPreferences?: string[];
+  tags?: string[];
   createdAt: number;
   updatedAt: number;
 }
